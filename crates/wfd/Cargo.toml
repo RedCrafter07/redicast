@@ -1,0 +1,17 @@
+[package]
+name = "screen-cast-wfd"
+description = "Wi-Fi Display (Miracast) sink protocol logic. No OS code."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "screen_cast_wfd"
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true
