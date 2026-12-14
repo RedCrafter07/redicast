@@ -18,15 +18,15 @@ use crate::params::simple::{ClientRtpPorts, ContentProtection, PresentationUrl};
 use crate::params::video::{H264Codec, Level, Profile, VideoFormats};
 use crate::rtsp::Uri;
 use crate::spec::{
-    MICROSOFT_CURSOR, MICROSOFT_DIAGNOSTICS_CAPABILITY, MICROSOFT_FORMAT_CHANGE_CAPABILITY,
-    MICROSOFT_LATENCY_MANAGEMENT_CAPABILITY, MICROSOFT_RTCP_CAPABILITY, WFD_3D_VIDEO_FORMATS,
-    WFD_AUDIO_CODECS, WFD_CLIENT_RTP_PORTS, WFD_CONNECTOR_TYPE, WFD_CONTENT_PROTECTION,
-    WFD_COUPLED_SINK, WFD_DISPLAY_EDID, WFD_I2C, WFD_IDR_REQUEST_CAPABILITY, WFD_PRESENTATION_URL,
+    INTEL_FRIENDLY_NAME, INTEL_SINK_DEVICE_URL, INTEL_SINK_MANUFACTURER_NAME,
+    INTEL_SINK_MODEL_NAME, INTEL_SINK_VERSION, WFD_3D_VIDEO_FORMATS, WFD_AUDIO_CODECS,
+    WFD_CLIENT_RTP_PORTS, WFD_CONNECTOR_TYPE, WFD_CONTENT_PROTECTION, WFD_COUPLED_SINK,
+    WFD_DISPLAY_EDID, WFD_I2C, WFD_IDR_REQUEST_CAPABILITY, WFD_PRESENTATION_URL,
     WFD_STANDBY_RESUME_CAPABILITY, WFD_UIBC_CAPABILITY, WFD_VIDEO_FORMATS,
 };
 
 /// What the sink offers. The fields are public so a test or a second profile can
-/// build its own, but `desktop` and `baseline` are the two we ship.
+/// build its own, but `desktop`, `pi_zero` and `baseline` are the ones we ship.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Capabilities {
     pub video: VideoFormats,
@@ -34,7 +34,7 @@ pub struct Capabilities {
 }
 
 impl Capabilities {
-    /// The full profile: one H.264 codec, CBP and CHP up to level 4.2, the
+    /// The full profile: one H.264 codec, CHP up to level 4.2, the
     /// progressive CEA modes, and LPCM plus AAC. [verify] every value against a
     /// real capture: the profile bit, level bit and mask meanings are not
     /// confirmed against the spec text.
@@ -44,8 +44,8 @@ impl Capabilities {
                 native: 0x00,
                 preferred: 0x00,
                 codecs: vec![H264Codec {
-                    // CBP 0x01 and CHP 0x02 together. [verify]
-                    profile: 0x03,
+                    // CHP only: a codec entry names one profile. [verify]
+                    profile: 0x02,
                     // Level 4.2 is the top bit of the level mask. [verify]
                     level: 0x10,
                     // The progressive CEA rows: 0001BDEB. [verify]
@@ -62,10 +62,10 @@ impl Capabilities {
             },
             audio: AudioCodecs {
                 codecs: vec![
-                    // Mode bits 0 and 1: 44.1 kHz and 48 kHz. [verify]
+                    // Mode bit 1: 48 kHz. [verify]
                     AudioCodec {
                         kind: AudioKind::Lpcm,
-                        modes: 0x3,
+                        modes: 0x2,
                         latency: 0,
                     },
                     // Mode bit 0: 48 kHz, 2 channels. [verify]
@@ -77,6 +77,19 @@ impl Capabilities {
                 ],
             },
         }
+    }
+
+    /// `desktop` for the Raspberry Pi Zero 2 W, which decodes up to 1080p30 and
+    /// not 1080p60 or 1080p50. So the CEA mask drops bit 8 (1080p60) and bit 13
+    /// (1080p50) and keeps bit 7 (1080p30). Everything else matches `desktop`.
+    /// [verify] the decode limit on the device.
+    pub fn pi_zero() -> Self {
+        let mut caps = Self::desktop();
+        for codec in &mut caps.video.codecs {
+            // 0x0001_BDEB without bits 8 and 13.
+            codec.cea = 0x0001_9CEB;
+        }
+        caps
     }
 
     /// The fallback for a source that cannot take more: 640x480p60 CBP at level
@@ -151,26 +164,28 @@ impl Capabilities {
                 }
                 .to_string(),
             ),
-            // No HDCP, no UIBC, no EDID, no coupled sink, no standby, no 3D, no
-            // I2C, and no connector type. Each is a `none` reply. [verify] for
-            // the connector type.
+            // No HDCP, no UIBC, no EDID, no coupled sink, no standby, no 3D and
+            // no I2C. Each is a `none` reply.
             WFD_CONTENT_PROTECTION
             | WFD_UIBC_CAPABILITY
             | WFD_DISPLAY_EDID
             | WFD_COUPLED_SINK
             | WFD_STANDBY_RESUME_CAPABILITY
             | WFD_3D_VIDEO_FORMATS
-            | WFD_I2C
-            | WFD_CONNECTOR_TYPE => Some("none".to_owned()),
+            | WFD_I2C => Some("none".to_owned()),
+            // 05 is HDMI. Windows 11 (build 26100) sent no M4 to a reply with
+            // `none` here, LPCM at 44.1 and 48 kHz and no `intel_*` answers; with
+            // these three changed it did. Which one it needs is not known.
+            WFD_CONNECTOR_TYPE => Some("05".to_owned()),
+            INTEL_FRIENDLY_NAME | INTEL_SINK_MANUFACTURER_NAME | INTEL_SINK_MODEL_NAME => {
+                Some("Redicast".to_owned())
+            }
+            INTEL_SINK_VERSION => Some(env!("CARGO_PKG_VERSION").to_owned()),
+            INTEL_SINK_DEVICE_URL => Some("none".to_owned()),
             // IDR request capability: the sink can ask for an IDR frame. [verify]
             WFD_IDR_REQUEST_CAPABILITY => Some("1".to_owned()),
-            // The Microsoft extensions a Windows source asks for. miraclecast
-            // replies `none` to these. [verify]
-            MICROSOFT_CURSOR
-            | MICROSOFT_RTCP_CAPABILITY
-            | MICROSOFT_LATENCY_MANAGEMENT_CAPABILITY
-            | MICROSOFT_FORMAT_CHANGE_CAPABILITY
-            | MICROSOFT_DIAGNOSTICS_CAPABILITY => Some("none".to_owned()),
+            // The `microsoft_*` extensions are left unanswered: a receiver that
+            // Windows accepts does not send them either.
             _ => None,
         }
     }
@@ -371,12 +386,16 @@ mod tests {
     use crate::params::video::VideoMode;
     use crate::params::{parse_set_parameter_body, write_set_parameter_body};
     use crate::rtsp::MAX_PARAMS;
+    use crate::spec::{
+        MICROSOFT_CURSOR, MICROSOFT_DIAGNOSTICS_CAPABILITY, MICROSOFT_FORMAT_CHANGE_CAPABILITY,
+        MICROSOFT_LATENCY_MANAGEMENT_CAPABILITY, MICROSOFT_RTCP_CAPABILITY,
+    };
 
     const PORT: u16 = 19_000;
 
     const DESKTOP_VIDEO_TEXT: &str =
-        "00 00 03 10 0001BDEB 00000000 00000000 00 0000 0000 00 none none";
-    const DESKTOP_AUDIO_TEXT: &str = "LPCM 00000003 00, AAC 00000001 00";
+        "00 00 02 10 0001BDEB 00000000 00000000 00 0000 0000 00 none none";
+    const DESKTOP_AUDIO_TEXT: &str = "LPCM 00000002 00, AAC 00000001 00";
     const BASELINE_VIDEO_TEXT: &str =
         "00 00 01 01 00000001 00000000 00000000 00 0000 0000 00 none none";
     const BASELINE_AUDIO_TEXT: &str = "LPCM 00000002 00";
@@ -480,7 +499,7 @@ mod tests {
     // Capabilities
 
     #[test]
-    fn desktop_advertises_cbp_and_chp_to_4_2_with_lpcm_and_aac() {
+    fn desktop_advertises_chp_to_4_2_with_lpcm_and_aac() {
         let caps = Capabilities::desktop();
         assert_eq!(caps.video.to_string(), DESKTOP_VIDEO_TEXT);
         assert_eq!(caps.audio.to_string(), DESKTOP_AUDIO_TEXT);
@@ -501,6 +520,104 @@ mod tests {
             let audio = AudioCodecs::parse(&caps.audio.to_string());
             assert_eq!(audio, Ok(caps.audio.clone()));
         }
+    }
+
+    // Pi Zero 2 W profile
+
+    /// A Windows M4 as the wire sends it: 1080p30 CHP 4.2 with LPCM 48 kHz, plus
+    /// the Intel and format-change lines we do not use, which must be ignored.
+    const WINDOWS_M4_1080P30: &[u8] =
+        b"wfd_video_formats: 00 00 02 10 00000080 00000000 00000000 00 0000 0000 00 none none\r\n\
+        wfd_audio_codecs: LPCM 00000002 00\r\n\
+        wfd_presentation_URL: rtsp://192.168.173.80/wfd1.0/streamid=0 none\r\n\
+        wfd_client_rtp_ports: RTP/AVP/UDP;unicast 1028 0 mode=play\r\n\
+        intel_overscan_comp: x=0, y=0\r\n\
+        wfd_av_format_change_timing: 00091d9880 00091d9880\r\n";
+
+    #[test]
+    fn pi_zero_drops_1080p60_and_1080p50_but_keeps_1080p30() {
+        let caps = Capabilities::pi_zero();
+        let cea = caps.video.codecs[0].cea;
+        assert_eq!(cea, 0x0001_9CEB);
+        assert_eq!(cea & (1 << 8), 0, "1080p60 should be gone");
+        assert_eq!(cea & (1 << 13), 0, "1080p50 should be gone");
+        assert_ne!(cea & (1 << 7), 0, "1080p30 should stay");
+        // Everything else is what `desktop` offers.
+        let desktop = Capabilities::desktop();
+        assert_eq!(
+            caps.video.codecs[0].profile,
+            desktop.video.codecs[0].profile
+        );
+        assert_eq!(caps.video.codecs[0].level, desktop.video.codecs[0].level);
+        assert_eq!(caps.audio, desktop.audio);
+    }
+
+    #[test]
+    fn pi_zero_accepts_a_windows_m4_and_selects_1080p30() {
+        let params = parse_set_parameter_body(WINDOWS_M4_1080P30).unwrap();
+        let sel = Capabilities::pi_zero()
+            .accept_m4(&params, 1028, None)
+            .unwrap();
+        assert_eq!(
+            sel.video,
+            VideoSelection {
+                profile: Profile::Chp,
+                level: Level::L4_2,
+                width: 1920,
+                height: 1080,
+                fps: 30,
+                interlaced: false,
+            }
+        );
+        assert_eq!(
+            sel.audio,
+            Some(AudioMode {
+                kind: AudioKind::Lpcm,
+                sample_rate_hz: 48_000,
+                channels: 2,
+                bits: Some(16),
+            })
+        );
+        assert_eq!(sel.rtp_port, 1028);
+        assert_eq!(sel.url.as_str(), "rtsp://192.168.173.80/wfd1.0/streamid=0");
+    }
+
+    #[test]
+    fn pi_zero_reconfiguration_with_only_video_and_timing_keeps_the_rest() {
+        let caps = Capabilities::pi_zero();
+        let first = caps
+            .accept_m4(
+                &parse_set_parameter_body(WINDOWS_M4_1080P30).unwrap(),
+                1028,
+                None,
+            )
+            .unwrap();
+        let second = parse_set_parameter_body(
+            b"wfd_video_formats: 00 00 02 10 00000080 00000000 00000000 00 0000 0000 00 none none\r\n\
+              wfd_av_format_change_timing: 00091d9880 00091d9880\r\n",
+        )
+        .unwrap();
+        let sel = caps.accept_m4(&second, 1028, Some(&first)).unwrap();
+        assert_eq!(sel.video, first.video);
+        assert_eq!(sel.audio, first.audio);
+        assert_eq!(sel.url, first.url);
+        assert_eq!(sel.rtp_port, 1028);
+    }
+
+    #[test]
+    fn pi_zero_refuses_1080p50_chosen_by_the_source() {
+        // CEA bit 13 is 1080p50, which the Pi Zero 2 W cannot decode.
+        let params = parse_set_parameter_body(
+            b"wfd_video_formats: 00 00 02 10 00002000 00000000 00000000 00 0000 0000 00 none none\r\n\
+              wfd_audio_codecs: LPCM 00000002 00\r\n\
+              wfd_presentation_URL: rtsp://192.168.173.80/wfd1.0/streamid=0 none\r\n\
+              wfd_client_rtp_ports: RTP/AVP/UDP;unicast 1028 0 mode=play\r\n",
+        )
+        .unwrap();
+        assert_eq!(
+            Capabilities::pi_zero().accept_m4(&params, 1028, None),
+            Err(Rejection::UnsupportedVideo)
+        );
     }
 
     // M3
@@ -544,19 +661,62 @@ mod tests {
             (WFD_CONTENT_PROTECTION, "none"),
             (WFD_UIBC_CAPABILITY, "none"),
             (WFD_IDR_REQUEST_CAPABILITY, "1"),
-            (WFD_CONNECTOR_TYPE, "none"),
+            (WFD_CONNECTOR_TYPE, "05"),
             (WFD_DISPLAY_EDID, "none"),
             (WFD_COUPLED_SINK, "none"),
             (WFD_STANDBY_RESUME_CAPABILITY, "none"),
             (WFD_3D_VIDEO_FORMATS, "none"),
             ("wfd_I2C", "none"),
-            (MICROSOFT_CURSOR, "none"),
-            (MICROSOFT_RTCP_CAPABILITY, "none"),
-            (MICROSOFT_LATENCY_MANAGEMENT_CAPABILITY, "none"),
-            (MICROSOFT_FORMAT_CHANGE_CAPABILITY, "none"),
-            (MICROSOFT_DIAGNOSTICS_CAPABILITY, "none"),
         ]);
         assert_eq!(reply, expected);
+    }
+
+    /// The names a Windows 11 source (build 26100) asked for in M3, as captured.
+    #[test]
+    fn m3_reply_to_a_captured_windows_request_names_one_profile_and_no_extensions() {
+        let requested: Vec<String> = [
+            "wfd_video_formats",
+            "wfd_audio_codecs",
+            "wfd_client_rtp_ports",
+            "wfd_display_edid",
+            "wfd_connector_type",
+            "wfd_uibc_capability",
+            "wfd2_rotation_capability",
+            "wfd2_video_formats",
+            "wfd2_audio_codecs",
+            "wfd2_video_stream_control",
+            "wfd_content_protection",
+            "wfd_idr_request_capability",
+            "intel_friendly_name",
+            "intel_sink_manufacturer_name",
+            "intel_sink_model_name",
+            "intel_sink_version",
+            "intel_sink_device_URL",
+            "microsoft_latency_management_capability",
+            "microsoft_format_change_capability",
+            "microsoft_diagnostics_capability",
+            "microsoft_cursor",
+            "microsoft_rtcp_capability",
+            "microsoft_video_formats",
+            "microsoft_max_bitrate",
+            "microsoft_multiscreen_projection",
+            "microsoft_audio_mute",
+            "microsoft_custom_video_formats",
+            "microsoft_color_space_conversion",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        for caps in [Capabilities::desktop(), Capabilities::pi_zero()] {
+            let reply = caps.m3_reply(&requested, 1028);
+            assert_eq!(caps.video.codecs.len(), 1);
+            assert_eq!(caps.video.codecs[0].profile.count_ones(), 1);
+            assert!(
+                reply
+                    .iter()
+                    .all(|(name, _)| !name.starts_with("microsoft_"))
+            );
+            assert!(reply.contains(&("wfd_connector_type".to_owned(), "05".to_owned())));
+        }
     }
 
     #[test]
@@ -614,7 +774,7 @@ mod tests {
         let requested: Vec<String> = ALL_NAMES.iter().map(|name| (*name).to_owned()).collect();
         let caps = Capabilities::desktop();
         let reply = caps.m3_reply(&requested, PORT);
-        assert_eq!(reply.len(), 17);
+        assert_eq!(reply.len(), 12);
 
         let pairs: Vec<(&str, &str)> = reply
             .iter()
@@ -660,7 +820,7 @@ mod tests {
         assert_eq!(requested.len(), MAX_PARAMS);
 
         let reply = Capabilities::desktop().m3_reply(&requested, PORT);
-        assert_eq!(reply.len(), 17);
+        assert_eq!(reply.len(), 12);
         let mut lower: Vec<String> = reply.iter().map(|(n, _)| n.to_ascii_lowercase()).collect();
         lower.sort();
         lower.dedup();

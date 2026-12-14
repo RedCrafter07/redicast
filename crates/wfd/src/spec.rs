@@ -45,6 +45,14 @@ pub const MICROSOFT_DIAGNOSTICS_CAPABILITY: &str = "microsoft_diagnostics_capabi
 /// [verify]
 pub const MICROSOFT_MAX_BITRATE: &str = "microsoft_max_bitrate";
 
+// Intel's vendor extensions, which a Windows source also asks for in M3.
+pub const INTEL_FRIENDLY_NAME: &str = "intel_friendly_name";
+pub const INTEL_SINK_MANUFACTURER_NAME: &str = "intel_sink_manufacturer_name";
+pub const INTEL_SINK_MODEL_NAME: &str = "intel_sink_model_name";
+pub const INTEL_SINK_VERSION: &str = "intel_sink_version";
+/// Matched against the lower-cased name; on the wire it ends in `URL`.
+pub const INTEL_SINK_DEVICE_URL: &str = "intel_sink_device_url";
+
 #[cfg(test)]
 mod tests {
     use super::*;

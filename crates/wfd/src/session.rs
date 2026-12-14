@@ -1275,7 +1275,7 @@ pub(crate) mod tests {
         assert_eq!(sink.state(), State::AwaitM3);
 
         // M3: our capabilities. Only the two names asked for are answered.
-        let body = "wfd_video_formats: 00 00 03 10 0001BDEB 00000000 00000000 00 0000 0000 00 none none\r\nwfd_client_rtp_ports: RTP/AVP/UDP;unicast 19000 0 mode=play\r\n";
+        let body = "wfd_video_formats: 00 00 02 10 0001BDEB 00000000 00000000 00 0000 0000 00 none none\r\nwfd_client_rtp_ports: RTP/AVP/UDP;unicast 19000 0 mode=play\r\n";
         let expected_m3 = format!(
             "RTSP/1.0 200 OK|CSeq: 2|Content-Type: text/parameters|Content-Length: {}||{}",
             body.len(),
