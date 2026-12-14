@@ -297,7 +297,20 @@ Tasks (each: fmt, clippy `-D warnings`, test):
 >   an empty first receive freed a packet node that stayed in use (endless
 >   loop, black screen); reused OMX buffers kept old `nFlags`. Changed
 >   together with the resolution limit, so their separate effect is unknown.
-**Rebuilding the trial Pi** (files in the gitignored `scratch/pi/`):
+> **Trixie re-check (2026-12-14, Raspberry Pi OS Lite 32-bit, kernel 6.18,
+> GStreamer 1.26, `vc4-kms-v3d` left as installed):** 1080p30 test clip smooth
+> (`v4l2h264dec ! kmssink`, DMABuf); on-screen PIN pairing works. The live
+> stream and the `profile` relabel are not re-checked.
+> - The Zero 2 W did not join a phone hotspot set to WPA2/WPA3; WPA2 worked.
+> - NetworkManager removes P2P groups it did not create (D-Bus
+>   `RemoveInterface`), also with the P2P device unmanaged. The spike blocks
+>   that call with a D-Bus policy (`scratch/pi/dbus-keep-groups.conf`). Choose
+>   for the product: keep that, or take Wi-Fi away from NetworkManager.
+> - With the group kept, it appears on D-Bus and, after
+>   `SET ctrl_interface` on `p2p-dev-wlan0`, has a control socket.
+> - `sudo` asks for a password for the Imager-created user.
+
+**Rebuilding the trial Pi** (the Bullseye card) (files in the gitignored `scratch/pi/`):
 - SD card: Raspberry Pi OS Lite 32-bit, Bullseye, kernel 6.1; SSH key and
   Wi-Fi added on first boot (`sdsetup.py`).
 - `/boot/config.txt`: `dtoverlay=vc4-fkms-v3d` (was `vc4-kms-v3d`),
@@ -344,16 +357,22 @@ Video only, one source at a time. First target: Raspberry Pi Zero 2 W.
 - **Robustness.** Systemd service, restarts on failure; on start, remove groups
   left by a crash; never `save_config`. Read-only root later.
 - **No lazycast code** (GPL-3); it stays a behaviour reference only.
-- **Decide in L0:** OS release (Bullseye is end of life), which
-  `wpa_supplicant` instance owns the P2P device there, and so D-Bus (current
-  decision) or its control socket; how to cross-compile with GStreamer (armhf
-  sysroot matching that release).
+- **OS:** Raspberry Pi OS Trixie 32-bit. NetworkManager's `wpa_supplicant`
+  is on D-Bus, so the D-Bus decision stands.
+- **Building:** Debian trixie in WSL with `armhf` multiarch:
+  `crossbuild-essential-armhf`, `libgstreamer1.0-dev:armhf`,
+  `libgstreamer-plugins-base1.0-dev:armhf`, rustup target
+  `armv7-unknown-linux-gnueabihf`; linker `arm-linux-gnueabihf-gcc`,
+  `PKG_CONFIG_ALLOW_CROSS=1`,
+  `PKG_CONFIG_LIBDIR=/usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig`.
 
 Tasks, in order:
-- [ ] **L0** target OS on the Pi: current release, re-run the PIN and video
-  spikes; cross-build a GStreamer hello world from this PC
-- [ ] **L1** RTSP driver against real Windows, reusing lazycast's group, DHCP
-  and PIN: `wfd` + `media`, replaces only `d2.py`. Settles the `[verify]` list
+- [x] **L0** target OS on the Pi: Trixie, PIN and video spikes re-run; a
+  cross-built `gstreamer-rs` program played the clip there (300 frames, none
+  dropped, GStreamer 1.26.2)
+- [ ] **L1** RTSP driver against real Windows: `wfd` + `media`. Group and PIN
+  from `scratch/pi/pintest.py`, DHCP from `udhcpd` until L3 (the Trixie card
+  has no lazycast). Settles the `[verify]` list
 - [ ] **L2** `Capabilities::pi_zero()` with tests
 - [ ] **L3** DHCP server
 - [ ] **L4** group and PIN pairing (pure state machine with injected clock, thin
