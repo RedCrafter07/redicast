@@ -1,0 +1,22 @@
+[package]
+name = "screen-cast"
+description = "Receive Miracast (Wi-Fi Display) on Windows and Linux."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "screen-cast"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+screen-cast-core = { path = "../core" }
+screen-cast-wfd = { path = "../wfd" }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true
