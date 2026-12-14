@@ -1,4 +1,4 @@
-//! Configuration, events and shared errors for screen-cast. No OS code.
+//! Configuration, events and shared errors for Redicast. No OS code.
 
 #![forbid(unsafe_code)]
 
@@ -15,7 +15,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            device_name: "screen-cast".to_owned(),
+            device_name: "Redicast".to_owned(),
         }
     }
 }
@@ -30,6 +30,6 @@ mod tests {
 
     #[test]
     fn default_config_has_device_name() {
-        assert_eq!(Config::default().device_name, "screen-cast");
+        assert_eq!(Config::default().device_name, "Redicast");
     }
 }

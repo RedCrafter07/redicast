@@ -1,7 +1,7 @@
 ---
 name: dev-orchestrator
 description: >-
-  Default development workflow for the main model in screen-cast: plan,
+  Default development workflow for the main model in Redicast: plan,
   delegate implementation to small workers, review the result. Load it for
   every request that changes files or runs builds or tests, unless the user
   says "work directly", "no subagents" or "disable orchestrator". Delegated

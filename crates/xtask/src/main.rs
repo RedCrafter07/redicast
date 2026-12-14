@@ -1,4 +1,4 @@
-//! Build and packaging tasks for screen-cast.
+//! Build and packaging tasks for Redicast.
 
 #![forbid(unsafe_code)]
 

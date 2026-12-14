@@ -1,4 +1,4 @@
-# screen-cast: plan
+# Redicast: plan
 
 Legend: `[ ]` todo · `[x]` done and verified · **T1/T2** = review tier from
 `.agents/skills/dev-orchestrator/SKILL.md` · **Opus** = needs a read-only
@@ -79,7 +79,7 @@ for Windows and Linux.
 
 | Target | Portable | Installer |
 |---|---|---|
-| Windows x64 | zip: `screen-cast.exe` + `portable.flag` (GStreamer only if MICE/Iroh paths ship) | MSI via WiX (`cargo-wix`) or NSIS; Start-menu entry, optional autostart, firewall rule for TCP 7236 + UDP RTP range (UAC, Tier 2) |
+| Windows x64 | zip: `redicast.exe` + `portable.flag` (GStreamer only if MICE/Iroh paths ship) | MSI via WiX (`cargo-wix`) or NSIS; Start-menu entry, optional autostart, firewall rule for TCP 7236 + UDP RTP range (UAC, Tier 2) |
 | Linux x86_64 | AppImage (bundles GStreamer subset) | `.deb` (`cargo-deb`) depending on system GStreamer; Flatpak later (needs `--system-talk-name=fi.w1.wpa_supplicant1`) |
 
 Built by `xtask` and CI (GitHub Actions matrix). Linux arm64 and macOS: not

@@ -1,7 +1,7 @@
 ---
 name: release-changelog
 description: >-
-  Generate a GitHub release changelog for screen-cast (Miracast receiver) between
+  Generate a GitHub release changelog for Redicast (Miracast receiver) between
   two release tags (or from the latest tag to HEAD) matching the project's
   release-note convention. Use when the user asks to write a changelog, release
   notes, or summarize changes for a v0.x release.
@@ -9,7 +9,7 @@ description: >-
 
 # Release Changelog
 
-Generate copy-ready GitHub release notes for screen-cast matching the project's changelog format.
+Generate copy-ready GitHub release notes for Redicast matching the project's changelog format.
 
 > Note: GitHub release notes are plain Markdown. Keep formatting to headings, lists, bold, and inline code; no HTML or tables.
 
@@ -62,14 +62,14 @@ Return the changelog inside a single fenced `markdown` code block ready to paste
    ```markdown
    ---
 
-   **Full Changelog**: https://github.com/<owner>/screen-cast/compare/<from>...<to>
+   **Full Changelog**: https://github.com/<owner>/redicast/compare/<from>...<to>
    ```
    Replace `<owner>` with the real GitHub owner before publishing; it is not yet known for this repo.
 
 ### Installers & Packaging
 
 Mention, when it changed:
-- **Portable builds**: the Windows zip (`screen-cast.exe` plus the GStreamer subset and `portable.flag`), and the Linux AppImage.
+- **Portable builds**: the Windows zip (`redicast.exe` plus the GStreamer subset and `portable.flag`), and the Linux AppImage.
 - **Installers**: the Windows MSI or NSIS installer (Start-menu entry, optional autostart, firewall rule) and the Linux `.deb`.
 - **Platform support**: Windows 10 1903+ / 11, and Linux x86_64 with the required `wpa_supplicant` and Wi-Fi P2P support. Say so when the minimum requirement changes.
 
@@ -96,5 +96,5 @@ Mention, when it changed:
 
 ---
 
-**Full Changelog**: https://github.com/<owner>/screen-cast/compare/v0.1.0...v0.2.0
+**Full Changelog**: https://github.com/<owner>/redicast/compare/v0.1.0...v0.2.0
 ```

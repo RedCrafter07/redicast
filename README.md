@@ -1,4 +1,4 @@
-# screen-cast
+# Redicast
 
 A small Miracast (Wi-Fi Display) receiver. Windows and Linux laptops find it
 over Wi-Fi Direct, connect, and their screen and audio appear in a fullscreen
@@ -18,7 +18,7 @@ Many laptop adapters lack it; a `doctor` command to check is planned.
 ## Build
 
 ```
-cargo run -p screen-cast
+cargo run -p redicast
 cargo test --workspace
 ```
 

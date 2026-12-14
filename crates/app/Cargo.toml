@@ -1,5 +1,5 @@
 [package]
-name = "screen-cast"
+name = "redicast"
 description = "Receive Miracast (Wi-Fi Display) on Windows and Linux."
 version.workspace = true
 edition.workspace = true
@@ -8,13 +8,13 @@ rust-version.workspace = true
 publish = false
 
 [[bin]]
-name = "screen-cast"
+name = "redicast"
 path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
-screen-cast-core = { path = "../core" }
-screen-cast-wfd = { path = "../wfd" }
+redicast-core = { path = "../core" }
+redicast-wfd = { path = "../wfd" }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

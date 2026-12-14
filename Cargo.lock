@@ -66,25 +66,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "screen-cast"
+name = "redicast"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "screen-cast-core",
- "screen-cast-wfd",
+ "redicast-core",
+ "redicast-wfd",
  "tracing",
  "tracing-subscriber",
 ]
 
 [[package]]
-name = "screen-cast-core"
+name = "redicast-core"
 version = "0.1.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
-name = "screen-cast-wfd"
+name = "redicast-wfd"
 version = "0.1.0"
 dependencies = [
  "thiserror",

@@ -1,4 +1,4 @@
-# screen-cast
+# Redicast
 
 A small Rust app that receives **Miracast** (Wi-Fi Display) so Windows and
 Linux laptops can cast their screen to it over **Wi-Fi Direct**. Targets:
@@ -60,8 +60,8 @@ the small changes the skill allows.
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo run -p screen-cast            # the app
-cargo run -p screen-cast -- doctor  # check Wi-Fi Direct support (planned)
+cargo run -p redicast            # the app
+cargo run -p redicast -- doctor  # check Wi-Fi Direct support (planned)
 ```
 
 GStreamer dev libraries are only needed for the `media` crate and the app
@@ -87,7 +87,7 @@ Cargo workspace, `crates/*`:
 - `media`: GStreamer pipeline (`udpsrc` -> `tsdemux` -> `h264parse` ->
   hardware decoder -> video sink; AAC -> audio sink). Behind feature
   `gstreamer`.
-- `app` (binary `screen-cast`): tray icon, device-name setting, fullscreen
+- `app` (binary `redicast`): tray icon, device-name setting, fullscreen
   video window, `doctor` subcommand.
 - `xtask`: packaging (portable archives, installers).
 

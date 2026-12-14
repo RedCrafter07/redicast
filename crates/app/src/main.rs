@@ -1,11 +1,11 @@
-//! screen-cast: Miracast sink application. Only the command-line skeleton exists yet.
+//! Redicast: Miracast sink application. Only the command-line skeleton exists yet.
 
 #![forbid(unsafe_code)]
 
 use anyhow::bail;
-use screen_cast_core::Config;
+use redicast_core::Config;
 
-const USAGE: &str = "usage: screen-cast [doctor]";
+const USAGE: &str = "usage: redicast [doctor]";
 
 fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -19,7 +19,7 @@ fn main() -> anyhow::Result<()> {
     match args.as_slice() {
         [] => {
             let config = Config::default();
-            println!("screen-cast {}", env!("CARGO_PKG_VERSION"));
+            println!("redicast {}", env!("CARGO_PKG_VERSION"));
             println!("device name: {}", config.device_name);
             println!("{USAGE}");
         }
