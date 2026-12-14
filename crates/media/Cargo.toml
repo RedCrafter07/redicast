@@ -1,0 +1,22 @@
+[package]
+name = "redicast-media"
+description = "Video pipeline for received Wi-Fi Display streams (GStreamer, feature `gstreamer`)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "redicast_media"
+
+[features]
+# Off by default: the pipeline needs the GStreamer development libraries.
+gstreamer = ["dep:gstreamer", "dep:thiserror"]
+
+[dependencies]
+thiserror = { workspace = true, optional = true }
+gstreamer = { version = "0.24", optional = true }
+
+[lints]
+workspace = true

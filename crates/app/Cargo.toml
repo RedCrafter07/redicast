@@ -7,13 +7,23 @@ license.workspace = true
 rust-version.workspace = true
 publish = false
 
+[lib]
+name = "redicast"
+path = "src/lib.rs"
+
 [[bin]]
 name = "redicast"
 path = "src/main.rs"
 
+[features]
+# Needs the GStreamer development libraries (PLAN.md "Building"). Without it,
+# `sink` says the build has no video pipeline.
+gstreamer = ["dep:redicast-media", "redicast-media/gstreamer"]
+
 [dependencies]
 anyhow.workspace = true
 redicast-core = { path = "../core" }
+redicast-media = { path = "../media", optional = true }
 redicast-wfd = { path = "../wfd" }
 tracing.workspace = true
 tracing-subscriber.workspace = true
