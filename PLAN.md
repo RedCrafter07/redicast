@@ -370,13 +370,43 @@ Tasks, in order:
 - [x] **L0** target OS on the Pi: Trixie, PIN and video spikes re-run; a
   cross-built `gstreamer-rs` program played the clip there (300 frames, none
   dropped, GStreamer 1.26.2)
-- [ ] **L1** RTSP driver against real Windows: `wfd` + `media`. Group and PIN
-  from `scratch/pi/pintest.py`, DHCP from `udhcpd` until L3 (the Trixie card
-  has no lazycast). Settles the `[verify]` list
-- [ ] **L2** `Capabilities::pi_zero()` with tests
+Order: L2, then L1. Design checked by the advisor model (2026-12-14).
+
+- [x] **L2** `Capabilities::pi_zero()`, with `accept_m4` tests built from the
+  Windows M4 bodies seen in the trial (no GUIDs or session IDs)
+- [x] **L1a** `media` crate (T2, new seam; `gstreamer` off by default): build
+  the pipeline and reach READY (UDP 1028 bound) before `Connection::new`,
+  PLAYING on `Start`, keep the socket through `Pause`
+- [x] **L1b** RTSP driver: a pure core (injected clock) and a blocking shell, no
+  threads or tokio. Connect to the leased address, retry every 500 ms, create
+  `wfd::Connection` only once connected, read at most 24 KiB. `request_idr`
+  once Playing, at most 1/s until the first frame; again when the jitter
+  buffer reports loss. On `Reconfigure` ask for an IDR, rebuild only on error.
+  Write an escaped RTSP transcript to a local `.log`
+  - First picture 2026-12-15 (Windows 11 build 26100, 1080p30 CHP, AAC).
+    Windows sends no M4, and no error, to an M3 reply with
+    `wfd_connector_type: none`, LPCM `00000003` and no `intel_*` answers;
+    changing all three fixed it (which one matters is untested). M4 then
+    takes under 1 s. Open: about 2 s delay, more than lazycast.
+- [ ] **L1c** hardware run against Windows: group and PIN from
+  `scratch/pi/pintest.py`, `ip addr add 192.168.173.1/24`, `busybox udhcpd`
+  with one address, `net.core.rmem_max`; check whether 1.26 still refuses
+  `constrained-high`. Settles the `[verify]` list
+  - Result: GStreamer 1.26.2 still does not list `constrained-high`, so
+    `capssetter` stays. Delay settles at about 0.5 s. Disconnect and reconnect
+    not checked.
+  - Open from review: no reconnect after a rejected session and back off after
+    TEARDOWN; with L6, retry transient pipeline errors; expire
+    `rebuild_allowed`; log GStreamer warnings; mark an IDR request sent only
+    when it goes out; log when the transcript is already full; driver tests for
+    PAUSE/PLAY and IDR after a rebuild; check `set_state(Null)` cannot hang.
 - [ ] **L3** DHCP server
 - [ ] **L4** group and PIN pairing (pure state machine with injected clock, thin
   `wpa_supplicant` layer), cleanup on exit and after a crash
+  - Cancel WPS on `AP-STA-CONNECTED`; show a new PIN only after the session
+    ends; one station. The spike keeps the PIN armed during a session.
+  - Remove groups with `P2PDevice.Disconnect`; the installer removes the
+    D-Bus deny policy on uninstall.
 - [ ] **L5** status screen
 - [ ] **L6** service, installer script, `doctor`
 - [ ] Hardware checks: second connection, one hour session, power cut

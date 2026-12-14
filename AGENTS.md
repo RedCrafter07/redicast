@@ -62,6 +62,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo run -p redicast            # the app
 cargo run -p redicast -- doctor  # check Wi-Fi Direct support (planned)
+cargo run -p redicast --features gstreamer -- sink --source <ip> --bind <ip> [--transcript <file>]
 ```
 
 GStreamer dev libraries are only needed for the `media` crate and the app
@@ -84,11 +85,13 @@ Cargo workspace, `crates/*`:
 - `backend-windows`: wraps `Windows.Media.Miracast.MiracastReceiver` (OS does
   Wi-Fi Direct + RTSP, we get a `MediaSource`). Fallback if the spike fails:
   own stack like Linux, using `Windows.Devices.WiFiDirect`.
-- `media`: GStreamer pipeline (`udpsrc` -> `tsdemux` -> `h264parse` ->
-  hardware decoder -> video sink; AAC -> audio sink). Behind feature
-  `gstreamer`.
-- `app` (binary `redicast`): tray icon, device-name setting, fullscreen
-  video window, `doctor` subcommand.
+- `media` (done for the Pi; feature `gstreamer`, off by default): `udpsrc` ->
+  `rtpjitterbuffer` -> `tsdemux` -> `h264parse` -> `v4l2h264dec` -> `kmssink`,
+  video only. `capssetter` relabels `constrained-high` as `high`, which the
+  decoder does not list. A generic desktop pipeline with AAC is still planned.
+- `app` (binary `redicast`): `sink` subcommand (done): the blocking RTSP
+  driver around `wfd` and the pipeline, no threads or async. Tray icon,
+  device-name setting, fullscreen video window and `doctor` are planned.
 - `xtask`: packaging (portable archives, installers).
 
 ## Decisions made
@@ -161,6 +164,16 @@ Check every hit before calling work done.
 - Platform code behind `cfg(target_os)` in its own crate, never scattered
   through shared crates.
 - Protocol constants live in one module per spec with section references.
+- `redicast sink` (decided): the pipeline reaches READY (RTP port bound)
+  before connecting, and each session gets a new one. It retries every 500 ms
+  until stopped; only a pipeline that cannot be built ends the program. It asks
+  for an IDR until the first frame, after a reconfiguration and on packet loss,
+  at most once a second. After a reconfiguration it rebuilds only on a media
+  error. It runs without root. The optional transcript holds RTSP only, capped
+  at 1 MiB.
+- M3 reply: Windows 11 silently sends no M4 to a reply it dislikes. The values
+  in `negotiate` are the ones that worked; test a change to them against real
+  Windows.
 - `wfd` session limits (decided): 30 s from `Sink::new` to the first PLAY reply;
   at most 4 stray CRLF pairs before a message; a source TEARDOWN is accepted
   once M6 has given a session; the M6 reply `Transport` is ignored; drivers
