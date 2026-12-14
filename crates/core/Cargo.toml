@@ -1,0 +1,17 @@
+[package]
+name = "screen-cast-core"
+description = "Configuration, events and the Backend trait for screen-cast. No OS code."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "screen_cast_core"
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true
