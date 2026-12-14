@@ -352,8 +352,10 @@ Video only, one source at a time. First target: Raspberry Pi Zero 2 W.
   `Reconfigure`.
 - **DHCP.** Own one-lease server, bound to the group interface only. Wire input:
   Tier 2 with malformed-input tests.
-- **Screen.** Draw PIN and status into the framebuffer with a small built-in
-  font; hide the console. Video goes on a KMS plane above it.
+- **Screen.** Draw PIN and status into the framebuffer with a built-in subset
+  of Inter Display (the author's choice over DejaVu; SIL OFL, ship the licence
+  text); hide the console. The name shown and announced is Redicast. Video goes
+  on a KMS plane above it.
 - **Robustness.** Systemd service, restarts on failure; on start, remove groups
   left by a crash; never `save_config`. Read-only root later.
 - **No lazycast code** (GPL-3); it stays a behaviour reference only.
