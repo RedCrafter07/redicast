@@ -411,6 +411,9 @@ Order: L2, then L1. Design checked by the advisor model (2026-12-14).
     D-Bus deny policy on uninstall.
 - [ ] **L5** status screen
 - [ ] **L6** service, installer script, `doctor`
+  - Stopgap on the trial Pi: `redicast.service` runs
+    `/opt/redicast/redicast-start.sh` (spike PIN script, `udhcpd`, the sink)
+    and starts on boot. Copies in `scratch/pi/service/` (not committed).
 - [ ] Hardware checks: second connection, one hour session, power cut
 - [ ] Later: NetworkManager desktops, GNOME Network Displays as a source, audio
 
